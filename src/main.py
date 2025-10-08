@@ -43,6 +43,10 @@ sim = builder.AddSystem(
         visualize_contact=True
     )
 )
+# controller = ...
+
+# builder.Connect(controller.GetOutputPort("control"), sim.GetInputPort("actuation"))
+# builder.Connect(sim.GetOutputPort("state"), controller.GetInputPort("state"))
 
 viz = MeshcatVisualizer.AddToBuilder(builder, sim.GetOutputPort("query"), meshcat)
 
