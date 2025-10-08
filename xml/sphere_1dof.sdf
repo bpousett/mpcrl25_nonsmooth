@@ -1,0 +1,54 @@
+<?xml version="1.0" ?>
+<!-- 1 dof box for simplicity -->
+
+<sdf version='1.9'>
+  <model name="sphere_1dof">
+
+    <link name="link0">
+      <inertial>
+        <mass>0.0</mass>
+        <inertia>
+          <ixx>0</ixx>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyy>0</iyy>
+          <iyz>0</iyz>
+          <izz>0</izz>
+        </inertia>
+      </inertial>
+    </link>
+
+    <link name="sphere">
+      <pose relative_to="link0">0 0 0 0 0 0</pose>
+      <inertial auto="true">
+        <density>1000</density>
+      </inertial>
+      <visual name="sphere_visual">
+        <geometry>
+          <sphere>
+            <radius>0.05</radius>
+          </sphere>
+        </geometry>
+        <material>
+          <ambient>0 1 0 0.5</ambient>
+          <diffuse>0 1 0 0.5</diffuse>
+        </material>
+      </visual>
+
+      <collision name="sphere_collision">
+        <geometry>
+          <sphere>
+            <radius>0.1</radius>
+          </sphere>
+        </geometry>
+      </collision>
+    </link>
+
+    <joint name="joint1" type="prismatic">
+      <parent>link0</parent>
+      <child>sphere</child>
+      <axis><xyz>1 0 0</xyz></axis>
+    </joint>
+
+    </model>
+</sdf>
