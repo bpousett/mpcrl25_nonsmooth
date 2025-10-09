@@ -1,1 +1,5 @@
 **/.venv
+**/c_generated_code/
+**/.vscode/
+ocp.png
+acados_ocp.json
