@@ -38,7 +38,7 @@
       <collision name="sphere_collision">
         <geometry>
           <sphere>
-            <radius>0.1</radius>
+            <radius>0.05</radius>
           </sphere>
         </geometry>
       </collision>
