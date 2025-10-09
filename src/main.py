@@ -13,7 +13,7 @@ import pickle
 from drake_sim import make_1dof_sphere_block_simulator
 from controller import Controller
 import matplotlib.pyplot as plt
-
+import time
 
 meshcat = StartMeshcat()
 meshcat.Set2dRenderMode(X_WC=RigidTransform(RotationMatrix.MakeZRotation(0), [0, 0, 1]))
@@ -36,7 +36,6 @@ builder = DiagramBuilder()
 sim = builder.AddSystem(
     make_1dof_sphere_block_simulator(
         params["sim_time_step"],
-        params["initial_state"][0:2],
         meshcat=meshcat,
         visualize_contact=True
     )
@@ -65,7 +64,9 @@ plant.SetPositionsAndVelocities(
 
 viz.StartRecording(set_transforms_while_recording=False)
 
+simulator.set_target_realtime_rate(2.0)
 simulator.Initialize()
+time.sleep(3)
 simulator.AdvanceTo(5)
 
 viz.PublishRecording()

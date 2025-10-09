@@ -1,31 +1,47 @@
 from pydrake.all import (
     DiagramBuilder,
-    ZeroOrderHold,
-    ConstantVectorSource,
+    LeafSystem,
     AddMultibodyPlantSceneGraph,
     MultibodyPlant,
     Parser,
-    RigidTransform,
-    RollPitchYaw,
     ContactVisualizer,
     ContactVisualizerParams,
     CoulombFriction,
     RoleAssign,
     ProximityProperties,
-    AddContactMaterial
+    AddContactMaterial,
+    PassThrough,
+    Adder,
+    plot_system_graphviz,
 )
 import pathlib
 import numpy as np
 
 
+class Friction_1Dof(LeafSystem):
+    """System with static and dynamic friction"""
+    def __init__(self, mu_s, mu_d):
+        LeafSystem.__init__(self)
+        self.mu_s = mu_s
+        self.mu_d = mu_d
+
+        # Ports
+        self._x = self.DeclareVectorInputPort("state", 2)
+        self.DeclareVectorOutputPort("control", 1, self.calc_friction)
+    
+    def calc_friction(self, context, output):
+        x = self._x.Eval(context)
+        vo = x[-1]
+        output.set_value(
+            np.array([-self.mu_s*np.sign(vo) - self.mu_d*vo])
+            )
+
+
 def make_1dof_sphere_block_simulator(
         sim_time_step: float, 
-        initial_state: np.ndarray,
         meshcat = None,
         visualize_contact = False
     ):
-    assert(len(initial_state)==2)
-
     # Hardcoded
     box_path = str(pathlib.Path(__file__).parent.parent.resolve()) + "/xml/box_1dof.sdf"
     robot_path = str(pathlib.Path(__file__).parent.parent.resolve()) + "/xml/sphere_1dof.sdf"
@@ -38,14 +54,13 @@ def make_1dof_sphere_block_simulator(
     parser.AddModels(robot_path)
     robot_idx = plant.GetModelInstanceByName("sphere_1dof")
     plant.WeldFrames(plant.world_frame(), plant.GetFrameByName("link0", robot_idx))
-    # Add the brick
+    # Add the box
     Parser(plant).AddModels(box_path)
     box_idx = plant.GetModelInstanceByName("box_1dof")
     plant.WeldFrames(plant.world_frame(), plant.GetFrameByName("link0", box_idx))
 
-    ## SET THE CONTACT PARAMETERS ##
+    # set the contact parameters
     inspector = scene_graph.model_inspector()
-
     for gid in inspector.GetAllGeometryIds():
         for sid in inspector.GetAllSourceIds():
             if inspector.GetName(sid) == inspector.GetOwningSourceName(gid):
@@ -80,10 +95,16 @@ def make_1dof_sphere_block_simulator(
                         pass
 
     plant.Finalize()
-    plant.SetDefaultPositions(initial_state)
     plant.set_name("plant")
     scene_graph.set_name("scene_graph")
 
+    # ===== friction model =====
+    friction = builder.AddSystem(Friction_1Dof(mu_s=1, mu_d=1))
+
+    builder.Connect(plant.get_state_output_port(box_idx), friction.get_input_port())
+    builder.Connect(friction.get_output_port(), plant.get_actuation_input_port(box_idx))
+
+    # ===== interface =====
     builder.ExportInput(plant.get_actuation_input_port(robot_idx), "actuation")
     builder.ExportOutput(scene_graph.get_query_output_port(), "query")
     builder.ExportOutput(plant.get_state_output_port(), "state")
@@ -96,3 +117,11 @@ def make_1dof_sphere_block_simulator(
     diagram = builder.Build()
     diagram.set_name("Simulator")
     return diagram
+
+
+if __name__ == "__main__":
+    diagram = make_1dof_sphere_block_simulator(1e-3, np.zeros(4))
+
+    import matplotlib.pyplot as plt
+    im = plot_system_graphviz(diagram)
+    plt.savefig("diagram.svg", dpi=600)

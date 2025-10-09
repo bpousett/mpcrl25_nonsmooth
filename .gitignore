@@ -2,6 +2,7 @@
 **/c_generated_code/
 **/.vscode/
 *.png
+*.svg
 acados_ocp.json
 **/__pycache__
 **/log
