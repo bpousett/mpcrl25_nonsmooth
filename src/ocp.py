@@ -22,8 +22,10 @@ def sliding_block_imp_dynamics_1d():
         x[2],
         x[3],
         1/p[0] * (u - z),
-        1/p[1] * (z - p[2]*ca.sign(x[3]) - p[3]*x[3]),
-        z - p[4] / (phi + 1e-6)
+        # 1/p[1] * (z - p[2]*ca.sign(x[3]) - p[3]*x[3]),
+        1/p[1] * (z - p[3]*x[3]),
+        # 1/p[1] * (z),
+        phi * z - p[4]
     )
 
     model = AcadosModel()
@@ -39,7 +41,7 @@ def sliding_block_imp_dynamics_1d():
     return model
 
 
-def main():
+def make_ocp_solver():
     # create ocp object to formulate the OCP
     ocp = AcadosOcp()
 
@@ -57,7 +59,7 @@ def main():
     ocp.solver_options.tf = Tf
 
     # cost matrices
-    Q_mat = 2*np.diag([0, 1, 0, 1])
+    Q_mat = 2*np.diag([1e-1, 10, 1e-1, 1e-1])
     R_mat = 2*np.diag([1e-3])
 
     # path cost
@@ -65,30 +67,30 @@ def main():
     ocp.cost.Vx = np.vstack([np.eye(nx), np.zeros((1, nx))])
     ocp.cost.Vu = np.array([[0, 0, 0, 0, 1]]).T
     ocp.cost.Vz = np.array([[0, 0, 0, 0, 0]]).T
-    ocp.cost.yref = np.zeros((nx+nu,))
+    ocp.cost.yref = np.array([-1, 0, 0, 0, 0])
     ocp.cost.W = ca.diagcat(Q_mat, R_mat).full()
 
     # terminal cost
     ocp.cost.cost_type_e = 'LINEAR_LS'
     ocp.cost.Vx_e = np.eye(nx)
-    ocp.cost.yref_e = np.zeros((nx,))
+    ocp.cost.yref_e = np.array([-1, 0, 0, 0])
     ocp.cost.W_e = ca.diagcat(Q_mat).full()
 
     # set constraints (not dynamics)
-    Fmax = 50
+    Fmax = 5
     ocp.constraints.lbu = np.array([-Fmax])
     ocp.constraints.ubu = np.array([+Fmax])
     ocp.constraints.idxbu = np.array([0])
-    ocp.constraints.x0 = np.array([-1.0, 0, 0, 0])
+    ocp.constraints.x0 = np.array([-1.0, -0.5, 0.0, 0])
     
     # non penetration constraint
-    ocp.constraints.lg = np.array([0.05 + 0.3 / 2])
-    ocp.constraints.ug = np.array([ACADOS_INFTY])
-    ocp.constraints.C = np.array([[-1, 1, 0, 0]])
-    ocp.constraints.D = np.zeros((1,1))
+    # ocp.constraints.lg = np.array([0.05 + 0.3 / 2])
+    # ocp.constraints.ug = np.array([ACADOS_INFTY])
+    # ocp.constraints.C = np.array([[-1, 1, 0, 0]])
+    # ocp.constraints.D = np.zeros((1,1))
 
     # set parameters
-    ocp.parameter_values = np.array([1, 1, 0.1, 0.1, 1e-1])
+    ocp.parameter_values = np.array([1, 1, 0.0, 1.0, 5e-2])
 
     # set options
     ocp.solver_options.qp_solver = 'PARTIAL_CONDENSING_HPIPM' # FULL_CONDENSING_QPOASES
@@ -96,11 +98,25 @@ def main():
     # PARTIAL_CONDENSING_QPDUNES, PARTIAL_CONDENSING_OSQP, FULL_CONDENSING_DAQP
     ocp.solver_options.hessian_approx = 'GAUSS_NEWTON' # 'GAUSS_NEWTON', 'EXACT'
     ocp.solver_options.integrator_type = 'IRK'
+    ocp.solver_options.collocation_type = "GAUSS_RADAU_IIA"
+    ocp.solver_options.sim_method_num_stages = 3
+    ocp.solver_options.sim_method_num_steps = 100
     # ocp.solver_options.print_level = 1
     ocp.solver_options.nlp_solver_type = 'SQP' # SQP_RTI, SQP
     ocp.solver_options.globalization = 'MERIT_BACKTRACKING' # turns on globalization
 
     ocp_solver = AcadosOcpSolver(ocp)
+
+    return ocp_solver, ocp, model
+
+def call_solver():
+    # TODO make better
+    Tf = 1.0
+    N = 50
+    nx = 4
+    nu = 1
+
+    ocp_solver, ocp, model = make_ocp_solver()
 
     simX = np.zeros((N+1, nx))
     simU = np.zeros((N, nu))
@@ -138,4 +154,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    call_solver()

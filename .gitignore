@@ -1,5 +1,7 @@
 **/.venv
 **/c_generated_code/
 **/.vscode/
-ocp.png
+*.png
 acados_ocp.json
+**/__pycache__
+**/log

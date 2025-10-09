@@ -1,20 +1,18 @@
-# import sys, os
-# parent_dir = os.path.abspath("src/")
-# if parent_dir not in sys.path:
-#     sys.path.append(parent_dir)
-
 from pydrake.all import (
     DiagramBuilder,
     MeshcatVisualizer,
     StartMeshcat,
     Simulator,
     RigidTransform,
-    RotationMatrix
+    RotationMatrix,
+    LogVectorOutput
 )
 
 import numpy as np
 import pickle
 from drake_sim import make_1dof_sphere_block_simulator
+from controller import Controller
+import matplotlib.pyplot as plt
 
 
 meshcat = StartMeshcat()
@@ -43,12 +41,15 @@ sim = builder.AddSystem(
         visualize_contact=True
     )
 )
-# controller = ...
+controller = builder.AddSystem(Controller(dt=0.02))
 
-# builder.Connect(controller.GetOutputPort("control"), sim.GetInputPort("actuation"))
-# builder.Connect(sim.GetOutputPort("state"), controller.GetInputPort("state"))
+builder.Connect(controller.GetOutputPort("control"), sim.GetInputPort("actuation"))
+builder.Connect(sim.GetOutputPort("state"), controller.GetInputPort("state"))
 
 viz = MeshcatVisualizer.AddToBuilder(builder, sim.GetOutputPort("query"), meshcat)
+
+state_logger = LogVectorOutput(sim.GetOutputPort("state"), builder, 0.05)
+force_logger = LogVectorOutput(controller.GetOutputPort("control"), builder, 0.05)
 
 diagram = builder.Build()
 
@@ -64,12 +65,22 @@ plant.SetPositionsAndVelocities(
 
 viz.StartRecording(set_transforms_while_recording=False)
 
-simulator.set_target_realtime_rate(1.0)
 simulator.Initialize()
-simulator.AdvanceTo(10.0)
+simulator.AdvanceTo(5)
 
 viz.PublishRecording()
 
 # Pickle some data
 with open("log/params.pkl", "wb") as f:
         pickle.dump(params, f)
+
+log = state_logger.FindLog(context)
+
+fig, ax = plt.subplots(1, 1)
+
+ax.plot(log.sample_times(), log.data()[0,:], label="robot")
+ax.plot(log.sample_times(), log.data()[1,:], label="object")
+ax.set(xlabel="time", ylabel="position [m]")
+ax.legend()
+
+fig.savefig("drake.png")

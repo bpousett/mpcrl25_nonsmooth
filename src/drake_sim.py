@@ -57,7 +57,7 @@ def make_1dof_sphere_block_simulator(
                     props = ProximityProperties()
                     AddContactMaterial(
                         dissipation=20, # default value is 20 s/m
-                        point_stiffness=10e3, # N/m
+                        point_stiffness=1e3, # N/m
                         friction=CoulombFriction(0.8, 0.6), 
                         properties=props)
                     try:
