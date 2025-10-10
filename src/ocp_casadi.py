@@ -115,13 +115,13 @@ if __name__ == "__main__":
 
     ocp_solver = nonlinear_ocp_solver_factory(Q, R, Q_N, N, dt, Fmax)
 
-    x0 = np.array([-1.0, -0.5, 0, 0])
+    x0 = np.array([-0.8, -0.5, 0, 0])
     x_target = np.zeros((nx, N+1))
     x_target[0, :] = -1.0
     x_guess = np.tile(x0.reshape(-1, 1), N+1)
     u_guess = np.zeros((nu, N))
     z_guess = np.zeros((nz, N))
-    p = np.array([1, 1, 0.0, 0.5, 1e-1]) # [mr, mo, mu_s, mu_d, rho]
+    p = np.array([0.5, 27, 1.0, 5.0, 5e-2]) # [mr, mo, mu_s, mu_d, rho]
 
     x, u, z, cost = ocp_solver(x0, x_target, x_guess, u_guess, z_guess, p)
 

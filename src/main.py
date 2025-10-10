@@ -21,14 +21,13 @@ meshcat.Set2dRenderMode(X_WC=RigidTransform(RotationMatrix.MakeZRotation(0), [0,
 # Initialize Algorithms
 params = {
     "sim_time_step": 1e-3,
-    "initial_state": np.array([-1.5, -1, 1.0, 0]),
-    "N" : 40, # horizon length (in timesteps),
-    "dt" : 0.05, # sampling time (in seconds),
-    "Fmax" : 50, # max force (in newtons)
-    "R" : 1e-3*np.eye(2),  # input cost matrix
-    "Q" : 100*np.eye(6),  # state cost matrix
-    "Q_N" : 100*np.eye(6),  # terminal cost matrix
-    "solver" : "ipopt", 
+    "initial_state": np.array([-0.8, -0.5, 1.0, 0]),
+    "N": 30, # horizon length (in timesteps),
+    "dt": 0.02, # sampling time (in seconds),
+    "Q": np.diag([1e-2, 100, 1e-2, 1]),
+    "R": np.diag([1e-3]),
+    "Q_N": np.diag([1, 100, 1, 10]),
+    "Fmax": 20, # max force (in newtons)
 }
 
 
@@ -40,7 +39,14 @@ sim = builder.AddSystem(
         visualize_contact=True
     )
 )
-controller = builder.AddSystem(Controller(dt=0.02))
+controller = builder.AddSystem(Controller(
+    N=params["N"],
+    dt=params["dt"],
+    Q=params["Q"],
+    R=params["R"],
+    Q_N=params["Q_N"],
+    Fmax=params["Fmax"]
+    ))
 
 builder.Connect(controller.GetOutputPort("control"), sim.GetInputPort("actuation"))
 builder.Connect(sim.GetOutputPort("state"), controller.GetInputPort("state"))
