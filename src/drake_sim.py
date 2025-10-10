@@ -39,6 +39,8 @@ class Friction_1Dof(LeafSystem):
 
 def make_1dof_sphere_block_simulator(
         sim_time_step: float, 
+        mu_s: float = 1.0,
+        mu_d: float = 1.0,
         meshcat = None,
         visualize_contact = False
     ):
@@ -99,7 +101,7 @@ def make_1dof_sphere_block_simulator(
     scene_graph.set_name("scene_graph")
 
     # ===== friction model =====
-    friction = builder.AddSystem(Friction_1Dof(mu_s=1, mu_d=1))
+    friction = builder.AddSystem(Friction_1Dof(mu_s, mu_d))
 
     builder.Connect(plant.get_state_output_port(box_idx), friction.get_input_port())
     builder.Connect(friction.get_output_port(), plant.get_actuation_input_port(box_idx))

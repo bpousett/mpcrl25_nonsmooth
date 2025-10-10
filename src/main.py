@@ -22,6 +22,8 @@ meshcat.Set2dRenderMode(X_WC=RigidTransform(RotationMatrix.MakeZRotation(0), [0,
 params = {
     "sim_time_step": 1e-3,
     "initial_state": np.array([-0.8, -0.5, 1.0, 0]),
+    "mu_s": 1.0,
+    "mu_d": 1.0,
     "N": 30, # horizon length (in timesteps),
     "dt": 0.02, # sampling time (in seconds),
     "Q": np.diag([1e-2, 100, 1e-2, 1]),
@@ -42,6 +44,8 @@ sim = builder.AddSystem(
 controller = builder.AddSystem(Controller(
     N=params["N"],
     dt=params["dt"],
+    mu_s=params["mu_s"],
+    mu_d=params["mu_d"],
     Q=params["Q"],
     R=params["R"],
     Q_N=params["Q_N"],
@@ -73,7 +77,7 @@ viz.StartRecording(set_transforms_while_recording=False)
 simulator.set_target_realtime_rate(2.0)
 simulator.Initialize()
 time.sleep(3)
-simulator.AdvanceTo(5)
+simulator.AdvanceTo(8)
 
 viz.PublishRecording()
 

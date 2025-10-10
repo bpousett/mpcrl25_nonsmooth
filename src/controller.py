@@ -5,7 +5,7 @@ from ocp_casadi import nonlinear_ocp_solver_factory
 
 
 class Controller(LeafSystem):
-    def __init__(self, N, dt, Q, R, Q_N, Fmax, nx=4, nu=1, nz=1):
+    def __init__(self, N, dt, mu_s, mu_d, Q, R, Q_N, Fmax, nx=4, nu=1, nz=1):
         super().__init__()
 
         # Ports
@@ -26,6 +26,8 @@ class Controller(LeafSystem):
         self.nx = nx
         self.nu = nu
         self.nz = nz
+        self.mu_s = mu_s
+        self.mu_d = mu_d
 
     def call_ocp(self, context, state):
         x0 = self._x.Eval(context)
@@ -36,7 +38,7 @@ class Controller(LeafSystem):
             self.zg_prev = np.zeros((self.nz, self.N))
 
         # TODO magic numbers
-        p = np.array([0.5, 27, 1.0, 5.0, 5e-2]) # [mr, mo, mu_s, mu_d, rho]
+        p = np.array([0.5, 27, self.mu_s, self.mu_d, 5e-2]) # [mr, mo, mu_s, mu_d, rho]
 
         # TODO try except, reset initial guess with None
         x, u, z, cost = self.ocp_solver(
