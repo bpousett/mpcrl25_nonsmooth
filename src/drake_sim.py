@@ -12,8 +12,7 @@ from pydrake.all import (
     CoulombFriction,
     RoleAssign,
     ProximityProperties,
-    AddContactMaterial,
-    MeshcatVisualizer
+    AddContactMaterial
 )
 import pathlib
 import numpy as np
@@ -84,7 +83,6 @@ def make_1dof_sphere_block_simulator(
     plant.SetDefaultPositions(initial_state)
     plant.set_name("plant")
     scene_graph.set_name("scene_graph")
-    viz = MeshcatVisualizer.AddToBuilder(builder, scene_graph, meshcat)
 
     builder.ExportInput(plant.get_actuation_input_port(robot_idx), "actuation")
     builder.ExportOutput(scene_graph.get_query_output_port(), "query")
