@@ -6,7 +6,7 @@ def sliding_block_dynamics_1d():
     """
     x = ca.SX.sym("x", 4) # [qr, qo, qdotr, qdoto]
     z = ca.SX.sym("z", 1) # contact forces (algebraic var/opti var)
-    u = ca.SX.sym("u", 1)
+    u = ca.SX.sym("u", 1) # actuation input
     p = ca.SX.sym("p", 4) # [mr, mo, mu_s, mu_d]
 
     xdot = ca.vertcat(
@@ -14,8 +14,6 @@ def sliding_block_dynamics_1d():
         x[3],
         1/p[0] * (u - z),
         1/p[1] * (z - p[2]*ca.sign(x[3]) - p[3]*x[3]),
-        # 1/p[1] * (z - p[3]*x[3]), # no coulomb/static friction
-        # 1/p[1] * (z), # no viscous friction
     )
     return ca.Function("fc",
                        [x, u, z, p],
