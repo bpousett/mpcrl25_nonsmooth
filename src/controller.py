@@ -38,17 +38,26 @@ class Controller(LeafSystem):
             self.zg_prev = np.zeros((self.nz, self.N))
 
         # TODO magic numbers
-        p = np.array([0.5, 27, self.mu_s, self.mu_d, 5e-2]) # [mr, mo, mu_s, mu_d, rho]
+        rho_init = 1.0
+        for _ in range(4):
+            p = np.array([0.5, 27, self.mu_s, self.mu_d, rho_init]) # [mr, mo, mu_s, mu_d, rho]
 
-        # TODO try except, reset initial guess with None
-        x, u, z, cost = self.ocp_solver(
-            x0, 
-            self.x_target, 
-            self.xg_prev, 
-            self.ug_prev, 
-            self.zg_prev, 
-            p)
+            # TODO try except, reset initial guess with None
+            x, u, z, cost = self.ocp_solver(
+                x0, 
+                self.x_target, 
+                self.xg_prev, 
+                self.ug_prev, 
+                self.zg_prev, 
+                p)
+            
+            # set initial guess
+            self.xg_prev = x
+            self.ug_prev = u
+            self.zg_prev = z
 
+            rho_init * 0.1
+        
         control = u[:, 0]
 
         state.set_value(self._control_idx, control)

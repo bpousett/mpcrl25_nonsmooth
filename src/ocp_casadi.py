@@ -67,6 +67,7 @@ def nonlinear_ocp_solver_factory(Q, R, Q_N, N, dt, Fmax):
         opti.subject_to(z[k] >= 0)
         opti.subject_to(phi_func(x[k]) >= 0)
         opti.subject_to(phi_func(x[k]) * z[k] <= p[4]) # relaxation
+        # use the a slack variable to simplify the comp. constraint
 
 
     # ===== cost function =====
@@ -84,7 +85,7 @@ def nonlinear_ocp_solver_factory(Q, R, Q_N, N, dt, Fmax):
         "expand": True,
         "print_time": False,
         "ipopt": {
-            "tol": 1e-4,
+            "tol": 1e-5,
             "print_level": 5,
             "max_iter": 100,
             # "mu_init": 1e-3, # default 0.1
@@ -109,8 +110,8 @@ if __name__ == "__main__":
     Q = np.diag([1e-2, 100, 1e-2, 1])
     R = np.diag([1e-3])
     Q_N = np.diag([1, 100, 1, 10])
-    N = 20
-    dt = 0.02
+    N = 40
+    dt = 0.05
     Fmax = 10
 
     ocp_solver = nonlinear_ocp_solver_factory(Q, R, Q_N, N, dt, Fmax)
@@ -121,7 +122,7 @@ if __name__ == "__main__":
     x_guess = np.tile(x0.reshape(-1, 1), N+1)
     u_guess = np.zeros((nu, N))
     z_guess = np.zeros((nz, N))
-    p = np.array([0.5, 27, 1.0, 5.0, 5e-2]) # [mr, mo, mu_s, mu_d, rho]
+    p = np.array([0.5, 27, 1.0, 10.0, 5e-2]) # [mr, mo, mu_s, mu_d, rho]
 
     x, u, z, cost = ocp_solver(x0, x_target, x_guess, u_guess, z_guess, p)
 
